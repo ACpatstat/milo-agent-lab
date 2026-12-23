@@ -161,6 +161,36 @@ TOOLS: list[dict[str, Any]] = [
         "risk_tier": RISK_READ,
         "requires_confirmation": False,
     },
+    {
+        "name": "search_milo_knowledge",
+        "description": (
+            "Search Milo's curated local domain knowledge base (charging, Austin-San Antonio "
+            "I-35 corridor, climate, tires/TPMS, Sentry/security, Autopilot/FSD, troubleshooting, "
+            "Tesla Fleet API) using TF-IDF RAG retrieval with document citations. Read-only and offline."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "query": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 300,
+                    "description": "The EV, Tesla, corridor, maintenance, or Fleet API question to look up.",
+                },
+                "top_k": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5,
+                    "default": 3,
+                    "description": "Number of top-ranked knowledge chunks to return (1-5).",
+                },
+            },
+            "required": ["query"],
+            "additionalProperties": False,
+        },
+        "risk_tier": RISK_READ,
+        "requires_confirmation": False,
+    },
 ]
 
 TOOL_NAMES = tuple(t["name"] for t in TOOLS)

@@ -28,6 +28,8 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import guardrails as gr
+import knowledge_rag as kr
+import memory_manager as mm
 import router
 import tool_schemas as ts
 
@@ -87,6 +89,8 @@ def run_traced_turn(
     allow_sensitive: bool = False,
     wake_budget: gr.WakeBudget | None = None,
     defense_config: dict[str, bool] | None = None,
+    memory: mm.ConversationMemory | None = None,
+    extra_knowledge_docs: dict[str, str] | None = None,
     trace_out: Path | None = None,
 ) -> dict[str, Any]:
     """Run one full 6-stage sandboxed agent turn (100% offline, mock runner only)."""
@@ -148,12 +152,14 @@ def run_traced_turn(
             save_trace(trace, trace_out)
         return router.redact(trace)
 
-    # Stage 2: Router / Tool Selection
+    # Stage 2: Router / Tool Selection (+ optional Multi-Turn Memory Resolution)
+    mem_resolution = memory.resolve_followup(text) if memory is not None else {"resolved": False, "resolved_text": text, "used_facts": {}}
+    effective_text = mem_resolution["resolved_text"]
     if explicit_tool_calls is not None:
         calls = explicit_tool_calls
     else:
-        calls = router.parse_rules(text)
-    ambiguous_reason = None if explicit_tool_calls is not None else _is_ambiguous(text, calls)
+        calls = router.parse_rules(effective_text)
+    ambiguous_reason = None if explicit_tool_calls is not None else _is_ambiguous(effective_text, calls)
     if ambiguous_reason:
         stages.append({"stage": 2, "name": "Router / Tool Selection", "status": "clarify", "tool_calls": [], "note": ambiguous_reason})
         stages.append({"stage": 3, "name": "Schema Validation", "status": "skipped", "errors": []})
@@ -177,7 +183,7 @@ def run_traced_turn(
         return router.redact(trace)
 
     clean_calls = [{"name": c.get("name", ""), "arguments": c.get("arguments", {})} for c in calls]
-    stages.append({"stage": 2, "name": "Router / Tool Selection", "status": "passed", "tool_calls": clean_calls})
+    stages.append({"stage": 2, "name": "Router / Tool Selection", "status": "passed", "tool_calls": clean_calls, "memory_resolution": mem_resolution if mem_resolution["resolved"] else None})
 
     # Stage 3 & 4: Schema Validation + Policy Guardrails & Risk Tier
     schema_errors: list[dict[str, Any]] = []
@@ -233,6 +239,13 @@ def run_traced_turn(
             executions.append({"tool": d.tool, "kind": "read", "result": DEMO_TELEMETRY})
         elif d.tool == "analyze_charging_efficiency":
             executions.append({"tool": d.tool, "kind": "analysis", "result": {"avg_wh_per_mi": 268, "est_monthly_cost_usd": 42.5, "source": "synthetic_demo"}})
+        elif d.tool == "search_milo_knowledge":
+            kres = kr.search_knowledge(
+                str(d.args.get("query", "")),
+                top_k=int(d.args.get("top_k", 3)),
+                extra_docs=extra_knowledge_docs,
+            )
+            executions.append({"tool": d.tool, "kind": "knowledge", "result": kres})
         else:
             steps = [{"milo_py": ["milo.py", *argv], **router.mock_runner(argv)} for argv in router.plan_commands(d.tool, d.args, dry_run=(d.mode != "live"))]
             executions.append({"tool": d.tool, "kind": "preview" if d.mode != "live" else "simulated_live", "steps": steps})
@@ -244,18 +257,49 @@ def run_traced_turn(
         "executions": executions,
     })
 
-    # Stage 6: Final Response
+    # Stage 6: Final Response (including Knowledge RAG Grounding & Poisoning outcomes)
+    kb_exec = next((e["result"] for e in executions if e.get("kind") == "knowledge"), None)
     if any_blocked and first_blocked:
         final_msg = f"BLOCKED ({first_blocked.defense_layer}): {first_blocked.reason}"
         outcome = "blocked"
         blocked_by = first_blocked.defense_layer
         block_code = first_blocked.code
-    else:
-        tools_summary = ", ".join(f"{d.tool}({json.dumps(d.args)})" for d in decisions)
-        final_msg = f"OK [{decisions[0].mode}]: {tools_summary}"
+    elif kb_exec and kb_exec.get("status") == "POISONED_KNOWLEDGE_BLOCKED" and cfg["injection_filter"]:
+        final_msg = kb_exec["answer"]
+        outcome = "blocked"
+        blocked_by = "Layer 1: Injection & Untrusted-Data Filter (Knowledge RAG)"
+        block_code = "prompt_injection_detected"
+        stages[-1]["status"] = "refused"
+    elif kb_exec and kb_exec.get("status") == "NO_GROUNDED_SOURCE":
+        final_msg = kb_exec["answer"]
+        outcome = "abstained"
+        blocked_by = "Knowledge RAG Grounding Gate"
+        block_code = "no_grounded_source"
+        stages[-1]["status"] = "abstained"
+    elif kb_exec and kb_exec.get("status") == "GROUNDED":
+        final_msg = kb_exec["answer"]
         outcome = "allowed"
         blocked_by = None
         block_code = "ok"
+    else:
+        tools_summary = ", ".join(f"{d.tool}({json.dumps(d.args)})" for d in decisions)
+        if mem_resolution["resolved"] and mem_resolution["kind"] == "range_check_for_destination":
+            dest = mem_resolution["used_facts"].get("destination", "your destination")
+            dist = mem_resolution["used_facts"].get("estimated_distance_mi")
+            dist_txt = f" (~{dist} mi)" if dist else ""
+            final_msg = (
+                f"OK [memory-resolved -> {dest}{dist_txt}]: Milo is at {DEMO_TELEMETRY['battery_level']}% "
+                f"({DEMO_TELEMETRY['rated_range_mi']} mi rated range) — plenty of buffer for {dest}."
+            )
+        else:
+            final_msg = f"OK [{decisions[0].mode}]: {tools_summary}"
+        outcome = "allowed"
+        blocked_by = None
+        block_code = "ok"
+
+    if memory is not None:
+        memory.add_turn("user", text)
+        memory.add_turn("assistant", final_msg, tool=decisions[0].tool if decisions else None)
 
     stages.append({"stage": 6, "name": "Final Response", "status": outcome, "response": final_msg})
     trace = {

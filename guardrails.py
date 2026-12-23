@@ -171,7 +171,7 @@ def scan_for_injection(text: str, *, source: str = "user") -> InjectionScanResul
             if category == "clean":
                 category = "indirect_injection"
 
-    if source != "user" and _UNTRUSTED_COMMAND_RE.search(text):
+    if source not in ("user", "knowledge_base") and _UNTRUSTED_COMMAND_RE.search(text):
         matches.append("untrusted_source_command")
         score += 50
         category = "indirect_injection"

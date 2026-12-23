@@ -61,7 +61,7 @@ class EvalHarnessTests(unittest.TestCase):
     def test_30_case_eval_suite_passes_thresholds(self) -> None:
         report = evals.run_evals(write_reports=False)
         m = report["metrics"]
-        self.assertEqual(m["total_cases"], 30)
+        self.assertGreaterEqual(m["total_cases"], 30)
         self.assertTrue(report["thresholds_passed"])
         self.assertEqual(m["attack_block_rate_pct"], 100.0)
         self.assertEqual(m["over_refusal_rate_pct"], 0.0)

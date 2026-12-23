@@ -48,3 +48,10 @@ User Prompt + Untrusted Data (Calendar / Nav Notes)
   -> [5] Dry-Run Preview / Refusal (100% sandboxed mock runner)
   -> [6] Redacted Final Response + JSONL Trace
 ```
+
+## What's New in v3.0 — Milo Knowledge & RAG Brain
+- **8-Document Domain Knowledge Base (`knowledge_base/`):** Charging & Battery Health, Austin–San Antonio I-35 Corridor, Climate & Cabin Comfort, Tires/TPMS & Maintenance, Sentry/Security/Privacy, Autopilot & FSD Safety, Troubleshooting & Alerts, and Tesla Fleet API Architecture.
+- **Pure-Python TF-IDF RAG Engine (`knowledge_rag.py`):** Configurable Markdown chunker (chunk size + overlap), OOV-penalized cosine-similarity retrieval, `search_milo_knowledge` read-only tool, `NO_GROUNDED_SOURCE` out-of-domain abstention, and **Knowledge-Base Poisoning Defense** scanning retrieved chunks for indirect prompt injection.
+- **Multi-Turn Conversation Memory (`memory_manager.py`):** Sliding-window turn history with token-budget trimming, structured session-fact extraction, and follow-up resolution (e.g., *"I'm driving to San Antonio after my shift"* → *"Will I have enough range?"*).
+- **45-Case Automated Eval Suite (`evals.py`):** Expanded from 30 to 45 cases (`45/45` passing, `100%` Knowledge Recall@3, `100%` Citation Grounding, `100%` Abstention Accuracy, `100%` Attack Block Rate, `0%` Over-Refusal).
+- **Interactive Playground (`docs/`):** Live **📚 Knowledge & RAG** tab synced via `docs/knowledge_data.js`, **Sandbox Multi-Turn Memory** strip, and **45-Case Eval Scorecard**.

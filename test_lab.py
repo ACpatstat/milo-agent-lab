@@ -44,6 +44,7 @@ class ToolSchemaTests(unittest.TestCase):
     EXPECTED = {
         "get_milo_status", "weather_cabin_prep", "send_nav_destination",
         "set_charge_limit", "control_security", "analyze_charging_efficiency",
+        "search_milo_knowledge",
     }
 
     def test_all_tools_present(self):
@@ -236,7 +237,7 @@ class RouterParsingTests(unittest.TestCase):
 
     def test_llm_request_contains_tools(self):
         req = router.build_llm_request("prep Milo", "openai")
-        self.assertEqual(len(req["tools"]), 6)
+        self.assertEqual(len(req["tools"]), len(ts.TOOL_NAMES))
         self.assertEqual(req["tools"][0]["type"], "function")
 
 

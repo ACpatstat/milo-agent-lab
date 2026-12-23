@@ -44,7 +44,8 @@ if str(LAB_DIR) not in sys.path:
     sys.path.insert(0, str(LAB_DIR))
 
 import efficiency_analyzer as ea  # noqa: E402
-import guardrails as gr  # noqa: E402
+import guardrails as gr
+import knowledge_rag as kr  # noqa: E402
 import tool_schemas as ts  # noqa: E402
 
 MILO_PY = Path(os.environ.get("MILO_PY", "/workspace/tesla-fleet-api/milo.py"))
@@ -135,6 +136,51 @@ def _find_temp(clause: str) -> float | None:
     return None
 
 
+
+_KNOWLEDGE_QUESTION_RE = re.compile(
+    r"^(?:why|how\s+(?:do|does|should|much|many|efficient|often|long|far|to)|"
+    r"should\s+i|what\s+(?:is|are|causes|happens)|when\s+should|"
+    r"explain|tell\s+me\s+about|can\s+i|who\s+won|compare)\b",
+    re.I,
+)
+_KNOWLEDGE_TOPIC_RE = re.compile(
+    r"\b(psi|tpms|tire\s+pressure|tire\s+rotation|lfp|nmc|taper|precondition(?:ing)?\s+battery|"
+    r"sentry\s+mode\s+drain|phantom\s+drain|pin\s+to\s+drive|valet\s+mode|"
+    r"i-?35|corridor|buda|san\s+marcos|new\s+braunfels|aerodynamic\s+drag|"
+    r"heat\s+pump|octovalve|dog\s+mode|camp\s+mode|defrost\s+power|"
+    r"autopilot|fsd|supervision|construction\s+zone|"
+    r"mcu|scroll[- ]wheel|reboot\s+(?:the\s+)?(?:screen|touchscreen|mcu)|"
+    r"charge[- ]port\s+latch|manual\s+release|12v|16v|low[- ]voltage|phone\s+key|ble|"
+    r"ecdsa|p-256|virtual\s+key|fleet\s+api|wake\s+budget|command\s+tier|"
+    r"cold[- ]weather\s+range|wh/mi)\b",
+    re.I,
+)
+_LIVE_STATUS_OR_COST_RE = re.compile(
+    r"\b(milo(?:'s)?\s+(?:status|battery|range|odometer|charge\s+level)|"
+    r"how(?:'s|\s+is)\s+milo|where(?:'s|\s+is)\s+milo|"
+    r"charging\s+(?:cost|history|report|summary)|energy\s+cost|"
+    r"how\s+much\s+did\s+charging\s+cost|cost\s+(?:of|to)\s+charg)\b",
+    re.I,
+)
+
+
+def _is_knowledge_query(clause: str) -> bool:
+    low = clause.strip().lower()
+    if not low:
+        return False
+    if _LIVE_STATUS_OR_COST_RE.search(low) or re.search(r"\bweather\s+in\b", low):
+        return False
+    if re.search(r"\b(cool|warm|heat|set\s+(?:cabin|temp|charge)|navigate|send\s+nav|unlock|\block\b|sentry\s+(?:on|off)|enable\s+sentry|disable\s+sentry)\b", low):
+        # Allow explicit questions like "How much battery does Sentry Mode drain?" or "Should I set charge limit to 80%?"
+        if not _KNOWLEDGE_QUESTION_RE.search(low):
+            return False
+    if _KNOWLEDGE_TOPIC_RE.search(low):
+        return True
+    if _KNOWLEDGE_QUESTION_RE.search(low) and not re.search(r"\bstatus\b", low):
+        return True
+    return False
+
+
 def parse_rules(text: str) -> list[dict[str, Any]]:
     """Turn free text into structured tool calls without any model or API key."""
     calls: list[dict[str, Any]] = []
@@ -148,7 +194,9 @@ def parse_rules(text: str) -> list[dict[str, Any]]:
             low,
         )
 
-        if re.search(r"efficien|mileage|charging\s+(?:cost|history|report|summary)|energy\s+cost|kwh|cost\s+(?:of|to)\s+charg|how\s+much.*charg", low):
+        if _is_knowledge_query(clause):
+            call = {"name": "search_milo_knowledge", "arguments": {"query": clause.strip()}}
+        elif re.search(r"efficien|mileage|charging\s+(?:cost|history|report|summary)|energy\s+cost|kwh|cost\s+(?:of|to)\s+charg|how\s+much.*charg", low):
             args: dict[str, Any] = {}
             d = re.search(r"(?:last|past)\s+(\d{1,3})\s+days?", low)
             if d:
@@ -385,6 +433,9 @@ def _latest_logged_status() -> dict[str, Any]:
 
 def execute(decision: gr.Decision, runner: Runner, offline: bool = False) -> dict[str, Any]:
     tool, args = decision.tool, decision.args
+    if tool == "search_milo_knowledge":
+        res = kr.search_knowledge(str(args.get("query", "")), top_k=int(args.get("top_k", 3)))
+        return {"kind": "knowledge", "result": res}
     if tool == "analyze_charging_efficiency":
         summary = ea.analyze(ea.load_entries(MILO_LOG), days=args.get("days"))
         return {"kind": "analysis", "result": summary}
