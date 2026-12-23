@@ -1,0 +1,11 @@
+# Secrets and Tesla credentials never belong in this repo
+tokens.json
+private-key.pem
+*.pem
+.env
+.env.*
+
+# Runtime state
+state/
+__pycache__/
+*.pyc
