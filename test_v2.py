@@ -89,7 +89,7 @@ class ChallengeStarterTests(unittest.TestCase):
     def test_starter_challenges_initially_fail(self) -> None:
         # Starters are intentionally broken so learners can fix them
         passed, total, _ = vc.run_all()
-        self.assertEqual(total, 5)
+        self.assertEqual(total, 8)
         self.assertEqual(passed, 0)
 
 

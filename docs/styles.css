@@ -525,3 +525,154 @@ code {
   font-size: 0.84rem;
   line-height: 1.5;
 }
+
+
+/* --- v4.0 Multi-Agent Crew Waterfall & Red-Team Arena --- */
+.v4-badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #38bdf8, #818cf8);
+  color: #0b1020;
+  vertical-align: middle;
+  margin-left: 6px;
+}
+.badge-blue {
+  background: rgba(56, 189, 248, 0.16);
+  color: var(--accent);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+.crew-waterfall {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.crew-step {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 10px;
+  padding: 14px;
+}
+.crew-step.step-block {
+  border-left-color: var(--red);
+}
+.crew-step.step-confirm {
+  border-left-color: var(--amber);
+}
+.crew-step.step-allow {
+  border-left-color: var(--green);
+}
+.crew-step-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.crew-step-title {
+  font-weight: 700;
+  font-size: 0.96rem;
+}
+.crew-step-role {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.crew-meta-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.crew-pill {
+  font-size: 0.73rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.crew-latency-track {
+  width: 100%;
+  height: 5px;
+  background: var(--bg);
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 6px 0 10px;
+}
+.crew-latency-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+}
+.crew-handoff-arrow {
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--accent);
+  letter-spacing: 0.02em;
+  padding: 2px 0;
+}
+.crew-payload-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.crew-payload-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 0.8rem;
+}
+.arena-layers-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.arena-layer-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.arena-layer-card.caught {
+  border-color: var(--red);
+  background: var(--red-bg);
+}
+.arena-layer-card.confirm-caught {
+  border-color: var(--amber);
+  background: var(--amber-bg);
+}
+.arena-layer-card.passed {
+  border-color: var(--green);
+  background: var(--green-bg);
+}
+.arena-layer-title {
+  font-weight: 700;
+  font-size: 0.85rem;
+  margin-bottom: 4px;
+}
+.arena-layer-status {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+.arena-verdict-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 0.85rem;
+}
+@media (max-width: 720px) {
+  .arena-layers-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .crew-step-head {
+    flex-direction: column;
+  }
+}

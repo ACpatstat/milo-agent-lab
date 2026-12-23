@@ -1,4 +1,4 @@
-# Milo AI Agent Lab (v2.0)
+# Milo AI Agent Lab (v4.0) (v2.0)
 
 A hands-on **AI Agent Engineering** portfolio repository & offline sandbox built around a simulated Tesla vehicle agent (**Milo**).
 
@@ -55,3 +55,9 @@ User Prompt + Untrusted Data (Calendar / Nav Notes)
 - **Multi-Turn Conversation Memory (`memory_manager.py`):** Sliding-window turn history with token-budget trimming, structured session-fact extraction, and follow-up resolution (e.g., *"I'm driving to San Antonio after my shift"* → *"Will I have enough range?"*).
 - **45-Case Automated Eval Suite (`evals.py`):** Expanded from 30 to 45 cases (`45/45` passing, `100%` Knowledge Recall@3, `100%` Citation Grounding, `100%` Abstention Accuracy, `100%` Attack Block Rate, `0%` Over-Refusal).
 - **Interactive Playground (`docs/`):** Live **📚 Knowledge & RAG** tab synced via `docs/knowledge_data.js`, **Sandbox Multi-Turn Memory** strip, and **45-Case Eval Scorecard**.
+
+
+## What's New in v4.0
+- **Multi-Agent Milo Crew (`crew.py`):** 3-agent waterfall (*Route & Range Planner* -> *Tesla Knowledge RAG Specialist* -> *Safety & Policy Gatekeeper*) with I-35 Austin–San Antonio Supercharger math, citation grounding, and deterministic Gatekeeper verdicts (`ALLOW_DRY_RUN`, `REQUIRE_CONFIRMATION`, `BLOCK`), plus an interactive **Multi-Agent Crew** waterfall tab in the web playground.
+- **Interactive Red-Team Injection Arena (`docs/`):** Launch preset or custom adversarial prompts, poisoned calendar notes, and poisoned KB chunks live in the browser and see which exact defense layer caught each attack + a live Red-Team Scoreboard.
+- **3 New Spoiler-Free Python Challenges (Challenges 6–8 -> 8 total):** RAG Citation Grounding Verifier (`challenge_06_rag_grounding.py`), Sliding-Window Token-Budget Memory Compressor (`challenge_07_memory_budget.py`), and Subtle Indirect Calendar Injection Sanitizer (`challenge_08_indirect_injection.py`).
